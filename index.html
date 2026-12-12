@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>留學資金規劃器</title>
+<meta name="description" content="從現在存到出國那天：算出自備基金、通膨後總花費、資金缺口、貸款月付與留學期間每月可提領的生活費。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --ink:#1f2328; --muted:#5d6670; --line:#e3ded3;
+  --accent:#b4432d; --accent-ink:#ffffff; --accent-soft:#f6e3dc;
+  --fund:#1f6f78; --cost:#b4432d; --ok:#2f7d4f; --ok-soft:#e2f1e8; --warn-soft:#fbe9d8;
+  --radius:14px; --shadow:0 1px 2px rgba(31,35,40,.06),0 4px 14px rgba(31,35,40,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --surface:#1e2125; --ink:#ecebe7; --muted:#a2a9b0; --line:#32373d;
+    --accent:#e07a62; --accent-ink:#1a0d09; --accent-soft:#3a2520;
+    --fund:#5cc0c9; --cost:#e07a62; --ok:#6cc58c; --ok-soft:#1c2e24; --warn-soft:#352a1e;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",system-ui,-apple-system,"Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.hero{padding:40px 0 24px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+.lead{max-width:46em;color:var(--muted);margin:0}
+h2{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+section{margin:28px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.sticky{position:sticky;top:12px}
+@media (max-width:860px){.sticky{position:static}}
+
+/* presets */
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.presets button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:40px}
+.presets button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.presets button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.toggle:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+
+/* form */
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;font-size:15px;padding:0;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+legend .tag{font-size:12px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.field{display:grid;grid-template-columns:1fr 150px;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.field:first-of-type{border-top:0}
+.field label{font-size:15px;font-weight:500}
+.field .hint{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin-top:-2px}
+.inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.inp input,.inp select{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;padding:9px 10px;text-align:right;min-height:42px}
+.inp select{text-align:left;appearance:auto}
+.inp .u{padding:0 10px 0 0;color:var(--muted);font-size:13px;white-space:nowrap}
+.inp:focus-within{border-color:var(--accent)}
+.check{font-size:13.5px;border-radius:10px;padding:8px 12px;margin-top:6px}
+.check.ok{background:var(--ok-soft);color:var(--ok)}
+.check.bad{background:var(--warn-soft);color:var(--ink)}
+
+/* results */
+.verdict{border-radius:12px;padding:14px 16px;margin-bottom:14px;font-weight:500}
+.verdict.need{background:var(--warn-soft)}
+.verdict.fine{background:var(--ok-soft)}
+.verdict b{font-variant-numeric:tabular-nums}
+.cores{display:grid;gap:10px}
+.core{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.core .no{font-size:12px;color:var(--accent);font-weight:700}
+.core .name{font-weight:700}
+.core .how{grid-column:1;font-size:12.5px;color:var(--muted)}
+.core .val{grid-row:1/3;grid-column:2;text-align:right;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;align-self:center}
+.core .val small{font-size:13px;font-weight:500;color:var(--muted);margin-left:2px}
+.core.ext{border-style:dashed;background:transparent}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;color:var(--muted)}
+.toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--accent)}
+
+/* chart */
+.chartbox{position:relative}
+svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+svg text{font-family:inherit;fill:var(--muted);font-size:12px}
+svg .lbl{fill:var(--ink);font-weight:700}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+
+/* tables */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-size:13px;color:var(--muted);font-weight:500}
+tr.cur td,th.cur{background:var(--accent-soft)}
+.heat td{text-align:center;font-size:13.5px;padding:8px 6px;border:2px solid var(--surface)}
+.heat td.sel{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+.heat th{text-align:center}
+.heat th:first-child{text-align:right}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+/* explain */
+details{border-top:1px solid var(--line);padding:2px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;padding:12px 2px;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--accent);font-weight:700;width:1.2em}
+details[open] summary::before{content:"－"}
+.ex{padding:0 2px 14px 2em;font-size:15px}
+.ex p{margin:6px 0}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap;margin:6px 0}
+.sub-h{font-size:13px;font-weight:700;color:var(--accent);margin-top:10px}
+ul.plain{margin:6px 0;padding-left:1.2em}
+ul.plain li{margin:3px 0}
+footer{padding:24px 0 48px;color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">金融數據分析與 Excel 運用 · 期末專題</div>
+  <h1>留學資金規劃器</h1>
+  <p class="lead">現在到出國前還有幾個月可以存？存到的錢夠不夠付通膨後的學費與生活費？不夠要借多少、每月還多少？輸入你的計畫，立刻看到五個核心數字，並可並排比較基準、悲觀、樂觀三種情境。預設值為「大二下起存、2029 年 9 月赴西班牙讀 1 年制碩士」。</p>
+</div></header>
+
+<main class="wrap">
+<section class="layout" aria-label="輸入與結果">
+  <div class="card" id="inputs">
+    <h2>輸入你的計畫</h2>
+    <p class="sub">所有數字都可以改；改任何欄位會自動切換到「自訂（現場驗算）」。</p>
+    <div class="presets" role="group" aria-label="情境">
+      <button type="button" data-p="base" aria-pressed="true">基準</button>
+      <button type="button" data-p="bad" aria-pressed="false">悲觀</button>
+      <button type="button" data-p="good" aria-pressed="false">樂觀</button>
+      <button type="button" data-p="custom" aria-pressed="false">自訂（現場驗算）</button>
+    </div>
+    <form id="form" autocomplete="off" onsubmit="return false"></form>
+    <div id="monthcheck"></div>
+  </div>
+
+  <div class="sticky">
+    <div class="card" id="results" aria-live="polite">
+      <h2>五個核心結果</h2>
+      <p class="sub" id="scenarioName"></p>
+      <div id="verdict"></div>
+      <div class="cores" id="cores"></div>
+      <div class="toolbar">
+        <label class="toggle"><input type="checkbox" id="dec"> 顯示到小數 2 位（驗算用）</label>
+        <span>單位：新台幣元</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-chart">
+  <h2 id="h-chart">自備基金怎麼長大？</h2>
+  <p class="sub">每個月底的自備基金，與出國時需要的通膨後總花費。兩條線之間的距離就是資金缺口。</p>
+  <div class="chartbox" id="chartbox"></div>
+  <div class="legend"><span><i style="background:var(--fund)"></i>自備基金（本金＋每月存款，含報酬）</span><span><i style="background:var(--cost);height:0;border-top:3px dashed var(--cost)"></i>出國時總花費（通膨後）</span></div>
+</section>
+
+<section class="card" aria-labelledby="h-cmp">
+  <h2 id="h-cmp">三種情境並排比較</h2>
+  <p class="sub">同一套公式、三組假設。看看「壞運氣」與「好運氣」會差多少。</p>
+  <div class="tbl"><table id="cmp"></table></div>
+</section>
+
+<section class="card" aria-labelledby="h-sens">
+  <h2 id="h-sens">敏感度：投資報酬率與通膨率，哪個比較傷？</h2>
+  <p class="sub">其他欄位維持你目前的輸入，只改這兩個假設，看資金缺口（萬元）的變化。藍綠＝有餘，橘紅＝不足；數字越大缺口越大。</p>
+  <div class="tbl"><table class="heat" id="heat"></table></div>
+  <p class="note" id="heatnote"></p>
+</section>
+
+<section class="card" aria-labelledby="h-calc">
+  <h2 id="h-calc">計算說明：結果怎麼來的</h2>
+  <p class="sub">以下每一段都已代入你目前輸入的數字，可以拿去和 Excel 對照。</p>
+  <div id="explain"></div>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>假設與限制</h2>
+    <ul class="plain">
+      <li>報酬率、通膨率、存款利率、貸款利率都假設全程固定，真實世界會變動。</li>
+      <li>匯率固定以 EUR/TWD＝36 換算，匯率變動未納入，是本模型最大的不確定來源。</li>
+      <li>每月存款與提領都假設發生在月底（普通年金）。</li>
+      <li>未計入機票、簽證、保險、租屋押金等一次性費用；也未計入獎學金與家人資助，因此缺口是「全部自己負擔」的情況。</li>
+      <li>貸款採本利平均攤還，金額取整到設定的位數。</li>
+      <li>本工具為學習用途，不構成理財或借貸建議。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>資料來源（2026/12/10 查詢）</h2>
+    <ul class="plain">
+      <li>匯率：EUR/TWD 約 35.8（xe.com、Wise），估算取 36。</li>
+      <li>學費：巴塞隆納大學經濟碩士非歐盟學生 €4,920（2025–26，ub.edu）；UPC、UPF 公立碩士非歐盟約 €3,200–6,100 以上，基準取 €5,000。</li>
+      <li>生活費：一般約 €700–1,200／月（ApplyBoard 西班牙留學費用指南）；學生簽證財力證明至少 €600／月（2026 年 IPREM，西班牙外交部領事資訊）。</li>
+      <li>投資報酬、通膨為自行假設；貸款利率參考台灣銀行。</li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">金融數據分析與 Excel 運用 期末專題 · 本網站每個核心數字皆有對應 Excel 公式（見 Excel「驗算」工作表）。</div></footer>
+
+<script>
+/* =====================================================================
+   一、輸入欄位定義（對應 Excel「參數與驗算表」C4:C18）
+   ===================================================================== */
+const FIELDS=[
+ {g:"資產與存款",tag:"對應 Excel C4:C9",items:[
+  {k:"assets",l:"現有可用資產",u:"元",h:"目前已有、專門留給留學的資金",step:1000},
+  {k:"years",l:"累積期",u:"年",h:"2026/12 → 2029/9 出國，共 33 個月＝2.75 年",step:0.25},
+  {k:"n1",l:"前期月數",u:"月",h:"2027/1–2028/8：大二下、大三（含暑假）",step:1},
+  {k:"d1",l:"前期每月存款",u:"元",h:"前期每月投入",step:500},
+  {k:"n2",l:"後期月數",u:"月",h:"2028/9–2029/9：大四到出國前",step:1},
+  {k:"d2",l:"後期每月存款",u:"元",h:"大四課業與專題較忙，假設存款減少",step:500}]},
+ {g:"報酬與通膨",tag:"C10:C11",items:[
+  {k:"ret",l:"投資年報酬率",u:"%",pct:1,h:"距出國僅約 2.75 年且用款日固定，假設偏保守（定存／短債）",step:0.5},
+  {k:"infl",l:"通膨率",u:"%",pct:1,h:"留學費用的年漲幅假設",step:0.5}]},
+ {g:"留學費用（今日幣值）",tag:"C12:C13",items:[
+  {k:"tuition",l:"學費",u:"元",h:"€5,000×36＝180,000；悲觀 €6,100、樂觀 €3,600",step:5000},
+  {k:"living",l:"生活費",u:"元",h:"€1,000／月×12×36；悲觀 €1,200、樂觀 €800",step:5000}]},
+ {g:"留學期間與貸款",tag:"C14:C18",items:[
+  {k:"depRate",l:"留學期間存款利率",u:"%",pct:1,h:"生活費放在帳戶逐月提領的年利率",step:0.25},
+  {k:"wMonths",l:"生活費提領月數",u:"月",h:"1 年制碩士，生活費分 12 個月提領",step:1},
+  {k:"loanRate",l:"貸款年利率",u:"%",pct:1,h:"留學貸款年利率",step:0.25},
+  {k:"loanYears",l:"貸款年期",u:"年",h:"貸款還款年數",step:1},
+  {k:"roundD",l:"貸款金額取整",sel:[[-4,"取到萬位"],[-3,"取到千位"],[-2,"取到百位"],[0,"取到元"]],h:"對應 Excel ROUND 的位數（-4＝萬位）"}]}
+];
+const PRESETS={
+ base:{name:"基準",assets:180000,years:2.75,n1:20,d1:8000,n2:13,d2:3000,ret:.03,infl:.025,tuition:180000,living:432000,depRate:.015,wMonths:12,loanRate:.025,loanYears:6,roundD:-4},
+ bad:{name:"悲觀",assets:150000,years:2.75,n1:20,d1:5000,n2:13,d2:2000,ret:.01,infl:.035,tuition:220000,living:518400,depRate:.01,wMonths:12,loanRate:.035,loanYears:6,roundD:-4},
+ good:{name:"樂觀",assets:200000,years:2.75,n1:20,d1:10000,n2:13,d2:5000,ret:.05,infl:.02,tuition:130000,living:345600,depRate:.02,wMonths:12,loanRate:.02,loanYears:5,roundD:-4}
+};
+
+/* =====================================================================
+   二、核心計算（每個函式對應 Excel 儲存格；要改模型就改這一區）
+   ===================================================================== */
+// 年金終值係數 ((1+r)^n−1)/r；r=0 時為 n
+const ann=(r,n)=> r===0 ? n : (Math.pow(1+r,n)-1)/r;
+// Excel PMT：貸款 P、每期利率 r、期數 n 的每期付款（正數）
+const pmt=(r,n,P)=> n<=0 ? NaN : (r===0 ? P/n : P*r/(1-Math.pow(1+r,-n)));
+// Excel ROUND（四捨五入，遠離 0）；d=-4 取到萬位
+const xlRound=(x,d)=>{const f=Math.pow(10,-d),s=x<0?-1:1;return d===0?s*Math.round(Math.abs(x)):s*Math.round(Math.abs(x)/f)*f;};
+
+function calc(p){
+  const r=p.ret/12, n=p.years*12;
+  // 核心①  出國時自備基金   (Excel C25:C28)
+  const fvPrincipal = p.assets*Math.pow(1+r,n);                    // C25 本金終值
+  const fvFront     = p.d1*ann(r,p.n1)*Math.pow(1+r,p.n2);        // C26 前期存款終值，含續滾
+  const fvBack      = p.d2*ann(r,p.n2);                           // C27 後期存款終值
+  const fund        = fvPrincipal+fvFront+fvBack;                 // C28
+  // 核心②  留學總花費（通膨後） (Excel C29:C31)
+  const tuitionF = p.tuition*Math.pow(1+p.infl,p.years);          // C29
+  const livingF  = p.living*Math.pow(1+p.infl,p.years);           // C30
+  const cost     = tuitionF+livingF;                              // C31
+  // 核心③  資金缺口 (Excel C32)
+  const gap = cost-fund;
+  // 核心④  貸款每月還款額 (Excel C33:C34)
+  const loan    = Math.max(0,xlRound(gap,p.roundD));              // C33
+  const loanPmt = pmt(p.loanRate/12,p.loanYears*12,loan);        // C34
+  // 核心⑤  生活費每月可提領 (Excel C35)
+  const draw = pmt(p.depRate/12,p.wMonths,livingF);               // C35
+  // 延伸（非核心，Excel C36）：想不貸款，整段累積期每月要多存多少
+  const extra = Math.max(0,gap)/ann(r,n);
+  return {r,n,fvPrincipal,fvFront,fvBack,fund,tuitionF,livingF,cost,gap,loan,loanPmt,draw,extra};
+}
+// 每月底自備基金（畫圖用；第 N 月的值必等於核心①）
+function fundAt(p,t){
+  const r=p.ret/12, t1=Math.min(t,p.n1), t2=Math.max(t-p.n1,0);
+  return p.assets*Math.pow(1+r,t)+p.d1*ann(r,t1)*Math.pow(1+r,t2)+p.d2*ann(r,t2);
+}
+
+/* =====================================================================
+   三、介面
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+let state={...PRESETS.base}, mode="base", dec=false;
+const fmt=(x,d)=>{ if(!isFinite(x)) return "—"; const f=(d??dec)?2:0; return x.toLocaleString("zh-TW",{minimumFractionDigits:f,maximumFractionDigits:f}); };
+const wan=x=>(x/1e4).toLocaleString("zh-TW",{maximumFractionDigits:1,minimumFractionDigits:1});
+const pctS=x=>(Math.round(x*10000)/100)+"%";
+
+function buildForm(){
+  const f=$("#form"); f.innerHTML="";
+  FIELDS.forEach(g=>{
+    const fs=document.createElement("fieldset");
+    fs.innerHTML=`<legend>${g.g}<span class="tag">${g.tag}</span></legend>`;
+    g.items.forEach(it=>{
+      const d=document.createElement("div"); d.className="field";
+      const id="f_"+it.k;
+      let ctrl;
+      if(it.sel){
+        ctrl=`<div class="inp"><select id="${id}" data-k="${it.k}">${it.sel.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select></div>`;
+      }else{
+        ctrl=`<div class="inp"><input id="${id}" data-k="${it.k}" data-pct="${it.pct||0}" type="number" inputmode="decimal" step="${it.step}" min="0"><span class="u">${it.u}</span></div>`;
+      }
+      d.innerHTML=`<label for="${id}">${it.l}</label>${ctrl}<div class="hint">${it.h}</div>`;
+      fs.appendChild(d);
+    });
+    f.appendChild(fs);
+  });
+  f.addEventListener("input",e=>{
+    const el=e.target; if(!el.dataset.k) return;
+    let v=el.tagName==="SELECT"?Number(el.value):(el.value===""?0:Number(el.value));
+    if(!isFinite(v)||v<0) v=0;
+    if(el.dataset.pct==="1") v=v/100;
+    state[el.dataset.k]=v;
+    setMode("custom",false); render();
+  });
+}
+function syncForm(){
+  FIELDS.forEach(g=>g.items.forEach(it=>{
+    const el=$("#f_"+it.k); const v=state[it.k];
+    el.value = (it.pct? Math.round(v*10000)/100 : v);
+  }));
+}
+function setMode(m,load){
+  mode=m;
+  document.querySelectorAll(".presets button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===m)));
+  if(load&&m!=="custom"){state={...PRESETS[m]};syncForm();}
+  if(load&&m==="custom"){/* 保留目前數字 */}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".presets button"); if(!b) return;
+  setMode(b.dataset.p,true); render();
+});
+$("#dec").addEventListener("change",e=>{dec=e.target.checked;render();});
+
+function render(){
+  const p=state, c=calc(p);
+  const nm=mode==="custom"?"自訂（現場驗算）":PRESETS[mode].name;
+  $("#scenarioName").textContent="目前情境："+nm;
+
+  // 月數檢查（對應 Excel C19）
+  const okMonths=Math.abs(p.n1+p.n2-p.years*12)<1e-9;
+  $("#monthcheck").innerHTML=okMonths
+    ? `<div class="check ok">✓ 月數檢查通過：前期 ${p.n1}＋後期 ${p.n2}＝${p.n1+p.n2} 個月＝累積期 ${p.years} 年×12</div>`
+    : `<div class="check bad">⚠ 月數不一致：前期 ${p.n1}＋後期 ${p.n2}＝${p.n1+p.n2} 個月，但累積期 ${p.years} 年×12＝${+(p.years*12).toFixed(2)} 個月。結果仍依公式計算，但存款與利息的期間不一致，請修正。</div>`;
+
+  // 結論
+  const v=$("#verdict");
+  if(c.gap<=0){
+    v.className="verdict fine";
+    v.innerHTML=`照這個計畫，出國時自備基金<b>足以</b>負擔通膨後的總花費，還多出約 <b>${fmt(-c.gap)}</b> 元，不需要貸款。`;
+  }else{
+    v.className="verdict need";
+    v.innerHTML=`出國時還<b>缺約 ${fmt(c.gap)} 元</b>。若全靠貸款，借 <b>${fmt(c.loan,0)}</b> 元，${p.loanYears} 年內每月還 <b>${fmt(c.loanPmt)}</b> 元；或者從現在起每月多存約 <b>${fmt(c.extra)}</b> 元就可免貸。`;
+  }
+  const rows=[
+   ["①","出國時自備基金",c.fund,"本金終值＋前期存款終值＋後期存款終值","元"],
+   ["②","留學總花費（通膨後）",c.cost,"（學費＋生活費）×(1+通膨率)^累積期","元"],
+   ["③","資金缺口",c.gap,"總花費 − 自備基金（負數＝有餘）","元"],
+   ["④","貸款每月還款額",c.loanPmt,`PMT(貸款利率/12, ${p.loanYears*12} 期, 貸款 ${fmt(c.loan,0)})`,"元／月"],
+   ["⑤","生活費每月可提領",c.draw,`PMT(存款利率/12, ${p.wMonths} 期, 通膨後生活費)`,"元／月"]
+  ];
+  $("#cores").innerHTML=rows.map(r=>`<div class="core"><span class="name"><span class="no">核心${r[0]}</span> ${r[1]}</span><span class="val" data-core="${r[0]}">${fmt(r[2])}<small>${r[4]}</small></span><span class="how">${r[3]}</span></div>`).join("")
+   +`<div class="core ext"><span class="name"><span class="no">延伸（非核心）</span> 想免貸款，每月要多存</span><span class="val" data-core="ext">${fmt(c.extra)}<small>元／月</small></span><span class="how">缺口 ÷ 年金終值係數 FV(報酬/12, 累積期×12, −1)</span></div>`;
+
+  drawChart(p,c,okMonths);
+  drawCompare();
+  drawHeat(p);
+  drawExplain(p,c);
+}
+
+/* ---------- 圖 ---------- */
+function drawChart(p,c,ok){
+  const box=$("#chartbox");
+  if(!ok){box.innerHTML=`<p class="note">月數不一致，無法繪製逐月曲線，請先修正前期＋後期月數。</p>`;return;}
+  const N=Math.round(p.n1+p.n2), W=680,H=300,L=52,R=104,T=16,B=40;
+  const maxY=Math.max(c.cost,c.fund)*1.1||1;
+  const X=t=>L+(W-L-R)*t/N, Y=v=>T+(H-T-B)*(1-v/maxY);
+  let pts=[]; for(let t=0;t<=N;t++) pts.push([X(t),Y(fundAt(p,t))]);
+  const line=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
+  const ticks=5, step=niceStep(maxY/ticks);
+  let grid="";
+  for(let v=0;v<=maxY;v+=step){grid+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${(v/1e4).toLocaleString("zh-TW")}萬</text>`;}
+  const x1=X(p.n1);
+  box.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="自備基金逐月成長曲線與通膨後總花費">
+    ${grid}
+    <rect x="${x1}" y="${T}" width="${W-R-x1}" height="${H-T-B}" fill="var(--accent-soft)" opacity=".45"/>
+    <text x="${(L+x1)/2}" y="${T+14}" text-anchor="middle">前期 每月 ${fmt(p.d1,0)}</text>
+    <text x="${(x1+W-R)/2}" y="${T+14}" text-anchor="middle">後期 每月 ${fmt(p.d2,0)}</text>
+    <line x1="${L}" x2="${W-R}" y1="${Y(c.cost)}" y2="${Y(c.cost)}" stroke="var(--cost)" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <path d="${line}" fill="none" stroke="var(--fund)" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${X(N)}" cy="${Y(c.fund)}" r="4.5" fill="var(--fund)"/>
+    <text class="lbl" x="${W-R+8}" y="${Y(c.cost)+4}">總花費 ${wan(c.cost)}萬</text>
+    <text class="lbl" x="${W-R+8}" y="${Y(c.fund)+4}">基金 ${wan(c.fund)}萬</text>
+    <text x="${L}" y="${H-16}" text-anchor="middle">現在</text>
+    <text x="${x1}" y="${H-16}" text-anchor="middle">第 ${p.n1} 月</text>
+    <text x="${X(N)}" y="${H-16}" text-anchor="middle">第 ${N} 月 出國</text>
+    <line id="cur" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1" style="display:none"/>
+  </svg><div class="tip" id="tip"></div>`;
+  const svg=box.querySelector("svg"), cur=$("#cur"), tip=$("#tip");
+  const move=ev=>{
+    const rc=svg.getBoundingClientRect(), sx=(ev.clientX-rc.left)/rc.width*W;
+    let t=Math.round((sx-L)/(W-L-R)*N); t=Math.max(0,Math.min(N,t));
+    cur.setAttribute("x1",X(t));cur.setAttribute("x2",X(t));cur.style.display="";
+    tip.style.display="block"; tip.style.left=(X(t)/W*rc.width)+"px"; tip.style.top=(Y(fundAt(p,t))/H*rc.height)+"px";
+    tip.textContent=`第 ${t} 月　基金 ${fmt(fundAt(p,t),0)} 元`;
+  };
+  svg.addEventListener("pointermove",move);
+  svg.addEventListener("pointerleave",()=>{cur.style.display="none";tip.style.display="none";});
+}
+function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(x))),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;}
+
+/* ---------- 三情境並排 ---------- */
+function drawCompare(){
+  const keys=["base","bad","good"], res=keys.map(k=>calc(PRESETS[k])), cur=calc(state);
+  const defs=[["① 出國時自備基金","fund"],["② 留學總花費（通膨後）","cost"],["③ 資金缺口","gap"],["貸款金額（取整）","loan"],["④ 貸款每月還款額","loanPmt"],["⑤ 生活費每月可提領","draw"]];
+  const head=`<thead><tr><th>項目（元）</th>${keys.map(k=>`<th>${PRESETS[k].name}</th>`).join("")}<th class="cur">目前輸入</th></tr></thead>`;
+  const body=defs.map(d=>`<tr><td>${d[0]}</td>${res.map(r=>`<td>${fmt(r[d[1]],0)}</td>`).join("")}<td class="cur">${fmt(cur[d[1]],0)}</td></tr>`).join("");
+  $("#cmp").innerHTML=head+`<tbody>${body}</tbody>`;
+}
+
+/* ---------- 敏感度熱圖 ---------- */
+function drawHeat(p){
+  const rets=[0,.01,.02,.03,.04,.05], infs=[.015,.02,.025,.03,.035];
+  const grid=infs.map(i=>rets.map(r=>calc({...p,ret:r,infl:i}).gap));
+  const mx=Math.max(...grid.flat().map(Math.abs))||1;
+  let h=`<thead><tr><th>通膨率 ＼ 報酬率</th>${rets.map(r=>`<th>${pctS(r)}</th>`).join("")}</tr></thead><tbody>`;
+  infs.forEach((i,ri)=>{
+    h+=`<tr><th>${pctS(i)}</th>`;
+    rets.forEach((r,ci)=>{
+      const g=grid[ri][ci], a=Math.min(.85,.12+Math.abs(g)/mx*.7);
+      const col=g>0?`rgba(214,106,66,${a})`:`rgba(47,140,120,${a})`;
+      const sel=Math.abs(r-p.ret)<1e-9&&Math.abs(i-p.infl)<1e-9;
+      h+=`<td class="${sel?"sel":""}" style="background:${col};color:var(--ink)" title="缺口 ${fmt(g,0)} 元">${g>0?"":"−"}${wan(Math.abs(g))}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  $("#heat").innerHTML=h+`</tbody>`;
+  // 動態觀察：以目前輸入為中心，比較兩個假設各自的影響幅度
+  const gr=rets.map(r=>calc({...p,ret:r}).gap), gi=infs.map(i=>calc({...p,infl:i}).gap);
+  const dr=Math.abs(gr[0]-gr[gr.length-1]), di=Math.abs(gi[0]-gi[gi.length-1]);
+  $("#heatnote").textContent=`觀察：其他條件不變時，報酬率從 ${pctS(rets[0])} 變到 ${pctS(rets[rets.length-1])}，缺口變動約 ${fmt(dr,0)} 元；通膨率從 ${pctS(infs[0])} 變到 ${pctS(infs[infs.length-1])}，缺口變動約 ${fmt(di,0)} 元。${dr>di?"在你目前的數字下，報酬率的影響較大。":"在你目前的數字下，通膨率的影響較大。"}`;
+}
+
+/* ---------- 計算說明（代入目前數字） ---------- */
+function drawExplain(p,c){
+  const r=p.ret/12;
+  const f=x=>fmt(x,2);
+  $("#explain").innerHTML=`
+  <details open><summary>核心① 出國時自備基金：${fmt(c.fund)} 元</summary><div class="ex">
+    <p><b>在算什麼：</b>把現在手上的錢，加上之後每個月存的錢，放著賺報酬，算出出國那天大概有多少留學資金。</p>
+    <div class="formula">本金終值 ＝ 現有資產 × (1+r)^n
+前期終值 ＝ 前期月存 × [((1+r)^n1 − 1)/r] × (1+r)^n2
+後期終值 ＝ 後期月存 × [((1+r)^n2 − 1)/r]
+r ＝ 年報酬率/12，n ＝ 累積期×12，n1、n2 ＝ 前、後期月數
+Excel：=FV(r,n,0,-資產) + FV(r,n1,-月存1)*(1+r)^n2 + FV(r,n2,-月存2)</div>
+    <div class="formula">代入：r ＝ ${(r*100).toFixed(4)}%，n ＝ ${+c.n.toFixed(2)}
+本金終值 ＝ ${f(c.fvPrincipal)}
+前期終值 ＝ ${f(c.fvFront)}
+後期終值 ＝ ${f(c.fvBack)}
+合計　　 ＝ ${f(c.fund)}</div>
+    <p><b>為什麼這樣算：</b>前期存完後那些錢還會繼續生息到出國日，所以前期終值要再乘上 (1+r)^後期月數，否則會低估。<b>假設：</b>報酬率固定、每月月底存入、每個月都有存。</p>
+  </div></details>
+  <details><summary>核心② 留學總花費（通膨後）：${fmt(c.cost)} 元</summary><div class="ex">
+    <p><b>在算什麼：</b>現在查到的學費、生活費是「今天的價格」，到出國時會變貴，所以換算成出國那年的價格。</p>
+    <div class="formula">總花費 ＝ （學費 ＋ 生活費）× (1+通膨率)^累積期年數
+Excel：=C12*(1+C11)^C5 + C13*(1+C11)^C5</div>
+    <div class="formula">代入：學費 ${fmt(p.tuition,0)} × (1+${pctS(p.infl)})^${p.years} ＝ ${f(c.tuitionF)}
+　　　生活費 ${fmt(p.living,0)} × (1+${pctS(p.infl)})^${p.years} ＝ ${f(c.livingF)}
+　　　合計 ＝ ${f(c.cost)}</div>
+    <p><b>假設：</b>學費與生活費以同一個通膨率上漲；匯率固定 36，匯率變動未納入。</p>
+  </div></details>
+  <details><summary>核心③ 資金缺口：${fmt(c.gap)} 元</summary><div class="ex">
+    <p><b>在算什麼：</b>出國時要花的錢，減掉自己存到的錢，看還差多少，需要靠貸款、獎學金或家人贊助。</p>
+    <div class="formula">缺口 ＝ 通膨後總花費 − 自備基金
+代入：${f(c.cost)} − ${f(c.fund)} ＝ ${f(c.gap)}</div>
+    <p><b>假設：</b>負數代表有餘。未計入獎學金與家人資助，所以是「全部自己負擔」的情況。</p>
+  </div></details>
+  <details><summary>核心④ 貸款每月還款額：${fmt(c.loanPmt)} 元／月</summary><div class="ex">
+    <p><b>在算什麼：</b>向銀行借缺口的錢，之後每月固定要還多少（本金＋利息）。</p>
+    <div class="formula">貸款金額 ＝ MAX(0, ROUND(缺口, ${p.roundD}))
+PMT ＝ 貸款金額 × r/(1 − (1+r)^−n)，r ＝ 貸款年利率/12，n ＝ 年期×12
+Excel：=PMT(利率/12, 年期*12, -貸款金額)</div>
+    <div class="formula">代入：貸款金額 ＝ ${fmt(c.loan,0)}；r ＝ ${(p.loanRate/12*100).toFixed(4)}%；n ＝ ${p.loanYears*12}
+每月還款 ＝ ${f(c.loanPmt)}　（總還款 ${fmt(c.loanPmt*p.loanYears*12)}，利息約 ${fmt(c.loanPmt*p.loanYears*12-c.loan)}）</div>
+    <p><b>假設：</b>本利平均攤還、利率固定；實際留學貸款利率需向銀行確認。</p>
+  </div></details>
+  <details><summary>核心⑤ 生活費每月可提領：${fmt(c.draw)} 元／月</summary><div class="ex">
+    <p><b>在算什麼：</b>出國後把準備好的生活費放在帳戶，邊領邊生利息，每個月可以領多少。</p>
+    <div class="formula">PMT ＝ 通膨後生活費 × r/(1 − (1+r)^−n)，r ＝ 存款年利率/12，n ＝ 提領月數
+Excel：=PMT(存款利率/12, 提領月數, -通膨後生活費)
+代入：${f(c.livingF)}，r ＝ ${(p.depRate/12*100).toFixed(4)}%，n ＝ ${p.wMonths} → ${f(c.draw)}</div>
+    <p><b>為什麼比平均分攤多一點：</b>帳戶有利息，每月領的金額會略高於 生活費 ÷ 月數（${f(c.livingF/Math.max(p.wMonths,1))}）。<b>假設：</b>1 年制碩士、存款利率固定、生活費全放同一帳戶。</p>
+  </div></details>
+  <details><summary>延伸（非核心）：想免貸款，每月多存 ${fmt(c.extra)} 元</summary><div class="ex">
+    <p><b>在算什麼：</b>若不想貸款，從現在起「整段累積期」每月多存多少，到出國時剛好補上缺口。</p>
+    <div class="formula">每月多存 ＝ MAX(0, 缺口) ÷ FV(報酬/12, 累積期×12, −1)
+代入：${f(Math.max(0,c.gap))} ÷ ${(ann(r,c.n)).toFixed(4)} ＝ ${f(c.extra)}</div>
+    <p>年金終值係數表示「每月存 1 元，到最後會變成幾元」。把缺口除以它，就是需要的每月存款。</p>
+  </div></details>`;
+}
+
+buildForm(); syncForm(); render();
+</script>
+</body>
+</html>
