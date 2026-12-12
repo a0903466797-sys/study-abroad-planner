@@ -19,17 +19,12 @@
 - `index.html`：網站（HTML／CSS／JS 合一；核心計算在 `calc()` 函式，每行註解標出對應 Excel 儲存格）
 - `金融數據分析期末報告_已填網站對照.xlsx`：Excel 驗算與理解說明
 
-## 部署（Cloudflare Pages）
-1. 把本資料夾推到 GitHub 儲存庫。
-2. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，選該儲存庫。
-3. Framework preset 選 None，Build command 留空，Build output directory 填 `/`，Deploy。
-
 ## 組員分工
 | 組員 | 負責 |
 |---|---|
-| （填入） | （例：公式與 Excel 驗算） |
-| （填入） | （例：網站介面） |
-| （填入） | （例：影片與報告） |
+| 李書顏 | 公式與 Excel 驗算 |
+| 詹惠晴 | 網站介面 |
+| 蘇昕辰 吳珮綺 | 影片與報告 |
 
 ## 資料來源
 EUR/TWD 約 35.8（xe.com、Wise）；巴塞隆納大學（ub.edu）學費；ApplyBoard 西班牙留學費用指南；西班牙外交部領事資訊（IPREM）；貸款利率參考台灣銀行。查詢日期 2026/12/10。投資報酬與通膨為自行假設。
