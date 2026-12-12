@@ -132,12 +132,12 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:13px}
 <section class="layout" aria-label="輸入與結果">
   <div class="card" id="inputs">
     <h2>輸入你的計畫</h2>
-    <p class="sub">所有數字都可以改；改任何欄位會自動切換到「自訂（現場驗算）」。</p>
+    <p class="sub">所有數字都可以改；改任何欄位會自動切換到「自訂」。</p>
     <div class="presets" role="group" aria-label="情境">
       <button type="button" data-p="base" aria-pressed="true">基準</button>
       <button type="button" data-p="bad" aria-pressed="false">悲觀</button>
       <button type="button" data-p="good" aria-pressed="false">樂觀</button>
-      <button type="button" data-p="custom" aria-pressed="false">自訂（現場驗算）</button>
+      <button type="button" data-p="custom" aria-pressed="false">自訂</button>
     </div>
     <form id="form" autocomplete="off" onsubmit="return false"></form>
     <div id="monthcheck"></div>
@@ -150,7 +150,7 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:13px}
       <div id="verdict"></div>
       <div class="cores" id="cores"></div>
       <div class="toolbar">
-        <label class="toggle"><input type="checkbox" id="dec"> 顯示到小數 2 位（驗算用）</label>
+        <label class="toggle"><input type="checkbox" id="dec"> 顯示到小數 2 位</label>
         <span>單位：新台幣元</span>
       </div>
     </div>
@@ -166,20 +166,18 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:13px}
 
 <section class="card" aria-labelledby="h-cmp">
   <h2 id="h-cmp">三種情境並排比較</h2>
-  <p class="sub">同一套公式、三組假設。看看「壞運氣」與「好運氣」會差多少。</p>
   <div class="tbl"><table id="cmp"></table></div>
 </section>
 
 <section class="card" aria-labelledby="h-sens">
   <h2 id="h-sens">敏感度：投資報酬率與通膨率，哪個比較傷？</h2>
-  <p class="sub">其他欄位維持你目前的輸入，只改這兩個假設，看資金缺口（萬元）的變化。藍綠＝有餘，橘紅＝不足；數字越大缺口越大。</p>
   <div class="tbl"><table class="heat" id="heat"></table></div>
   <p class="note" id="heatnote"></p>
 </section>
 
 <section class="card" aria-labelledby="h-calc">
   <h2 id="h-calc">計算說明：結果怎麼來的</h2>
-  <p class="sub">以下每一段都已代入你目前輸入的數字，可以拿去和 Excel 對照。</p>
+
   <div id="explain"></div>
 </section>
 
@@ -240,7 +238,7 @@ const PRESETS={
 };
 
 /* =====================================================================
-   二、核心計算（每個函式對應 Excel 儲存格；要改模型就改這一區）
+   二、核心計算
    ===================================================================== */
 // 年金終值係數 ((1+r)^n−1)/r；r=0 時為 n
 const ann=(r,n)=> r===0 ? n : (Math.pow(1+r,n)-1)/r;
@@ -334,7 +332,7 @@ $("#dec").addEventListener("change",e=>{dec=e.target.checked;render();});
 
 function render(){
   const p=state, c=calc(p);
-  const nm=mode==="custom"?"自訂（現場驗算）":PRESETS[mode].name;
+  const nm=mode==="custom"?"自訂":PRESETS[mode].name;
   $("#scenarioName").textContent="目前情境："+nm;
 
   // 月數檢查（對應 Excel C19）
